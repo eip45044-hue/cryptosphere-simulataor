@@ -15,7 +15,14 @@ import Referral from '@/pages/Referral';
 import Leaderboard from '@/pages/Leaderboard';
 import Settings from '@/pages/Settings';
 
-const queryClient = new QueryClient();
+const queryClient = new QueryClient({
+  defaultOptions: {
+    queries: {
+      refetchOnWindowFocus: false,
+      retry: false,
+    },
+  },
+});
 
 function ProtectedRoutes() {
   return (
