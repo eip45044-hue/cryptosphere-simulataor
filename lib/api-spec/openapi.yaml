@@ -1,22 +1,35 @@
 openapi: 3.1.0
 info:
-  # Do not change the title, if the title changes, the import paths will be broken
   title: Api
   version: 0.1.0
-  description: API specification
+  description: Cryptosphere virtual trading platform API
 servers:
   - url: /api
     description: Base API path
 tags:
   - name: health
     description: Health operations
+  - name: auth
+    description: Authentication
+  - name: market
+    description: Market data
+  - name: portfolio
+    description: Portfolio management
+  - name: trades
+    description: Trade execution
+  - name: transactions
+    description: Transaction history
+  - name: user
+    description: User profile and referral
+  - name: leaderboard
+    description: Leaderboard
+
 paths:
   /healthz:
     get:
       operationId: healthCheck
       tags: [health]
       summary: Health check
-      description: Returns server health status
       responses:
         "200":
           description: Healthy
@@ -24,13 +37,605 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/HealthStatus"
+
+  /auth/register:
+    post:
+      operationId: register
+      tags: [auth]
+      summary: Register a new user
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/RegisterInput"
+      responses:
+        "201":
+          description: User registered
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AuthResponse"
+        "400":
+          description: Bad request
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /auth/login:
+    post:
+      operationId: login
+      tags: [auth]
+      summary: Login user
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/LoginInput"
+      responses:
+        "200":
+          description: Logged in
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AuthResponse"
+        "401":
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /auth/logout:
+    post:
+      operationId: logout
+      tags: [auth]
+      summary: Logout user
+      responses:
+        "200":
+          description: Logged out
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/MessageResponse"
+
+  /auth/me:
+    get:
+      operationId: getMe
+      tags: [auth]
+      summary: Get current user
+      responses:
+        "200":
+          description: Current user
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/User"
+        "401":
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /market/coins:
+    get:
+      operationId: getCoins
+      tags: [market]
+      summary: Get all available coins with live prices
+      responses:
+        "200":
+          description: List of coins
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Coin"
+
+  /market/coins/{symbol}:
+    get:
+      operationId: getCoin
+      tags: [market]
+      summary: Get a single coin by symbol
+      parameters:
+        - name: symbol
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Coin detail
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Coin"
+        "404":
+          description: Not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /market/coins/{symbol}/history/{period}:
+    get:
+      operationId: getCoinHistory
+      tags: [market]
+      summary: Get price history for a coin
+      parameters:
+        - name: symbol
+          in: path
+          required: true
+          schema:
+            type: string
+        - name: period
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Price history
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/PricePoint"
+
+  /portfolio:
+    get:
+      operationId: getPortfolio
+      tags: [portfolio]
+      summary: Get current user portfolio
+      responses:
+        "200":
+          description: Portfolio
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Portfolio"
+        "401":
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /portfolio/summary:
+    get:
+      operationId: getPortfolioSummary
+      tags: [portfolio]
+      summary: Portfolio summary with total value and 24h change
+      responses:
+        "200":
+          description: Portfolio summary
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PortfolioSummary"
+        "401":
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /trades/buy:
+    post:
+      operationId: buyCoin
+      tags: [trades]
+      summary: Buy a cryptocurrency
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/TradeInput"
+      responses:
+        "200":
+          description: Trade executed
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/TradeResult"
+        "400":
+          description: Insufficient funds or bad request
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "401":
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /trades/sell:
+    post:
+      operationId: sellCoin
+      tags: [trades]
+      summary: Sell a cryptocurrency
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/TradeInput"
+      responses:
+        "200":
+          description: Trade executed
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/TradeResult"
+        "400":
+          description: Insufficient holdings or bad request
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "401":
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /transactions:
+    get:
+      operationId: getTransactions
+      tags: [transactions]
+      summary: Get user transaction history
+      responses:
+        "200":
+          description: Transactions
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Transaction"
+        "401":
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /user/profile:
+    get:
+      operationId: getUserProfile
+      tags: [user]
+      summary: Get user profile with referral info
+      responses:
+        "200":
+          description: User profile
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/UserProfile"
+        "401":
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /user/referral:
+    get:
+      operationId: getReferralStats
+      tags: [user]
+      summary: Get referral stats and invited users
+      responses:
+        "200":
+          description: Referral stats
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ReferralStats"
+        "401":
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /leaderboard:
+    get:
+      operationId: getLeaderboard
+      tags: [leaderboard]
+      summary: Get top traders by portfolio value
+      responses:
+        "200":
+          description: Leaderboard
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/LeaderboardEntry"
+
 components:
   schemas:
     HealthStatus:
       type: object
+      required: [status]
       properties:
         status:
           type: string
-      required:
-        - status
 
+    ErrorResponse:
+      type: object
+      required: [error]
+      properties:
+        error:
+          type: string
+
+    MessageResponse:
+      type: object
+      required: [message]
+      properties:
+        message:
+          type: string
+
+    RegisterInput:
+      type: object
+      required: [password, displayName]
+      properties:
+        email:
+          type: ["string", "null"]
+        phone:
+          type: ["string", "null"]
+        password:
+          type: string
+          minLength: 6
+        displayName:
+          type: string
+          minLength: 2
+        referralCode:
+          type: ["string", "null"]
+
+    LoginInput:
+      type: object
+      required: [identifier, password]
+      properties:
+        identifier:
+          type: string
+          description: Email or phone number
+        password:
+          type: string
+
+    User:
+      type: object
+      required: [id, displayName, balance, referralCode, createdAt]
+      properties:
+        id:
+          type: integer
+        displayName:
+          type: string
+        email:
+          type: ["string", "null"]
+        phone:
+          type: ["string", "null"]
+        balance:
+          type: number
+          description: Virtual USD balance
+        referralCode:
+          type: string
+        createdAt:
+          type: string
+          format: date-time
+
+    AuthResponse:
+      type: object
+      required: [user]
+      properties:
+        user:
+          $ref: "#/components/schemas/User"
+
+    Coin:
+      type: object
+      required: [symbol, name, price, change24h, volume24h, marketCap, logoUrl]
+      properties:
+        symbol:
+          type: string
+        name:
+          type: string
+        price:
+          type: number
+        change24h:
+          type: number
+          description: Percentage change in last 24h
+        volume24h:
+          type: number
+        marketCap:
+          type: number
+        logoUrl:
+          type: string
+        high24h:
+          type: number
+        low24h:
+          type: number
+
+    PricePoint:
+      type: object
+      required: [timestamp, price]
+      properties:
+        timestamp:
+          type: string
+          format: date-time
+        price:
+          type: number
+
+    PortfolioHolding:
+      type: object
+      required: [symbol, name, logoUrl, amount, avgBuyPrice, currentPrice, totalValue, profitLoss, profitLossPct]
+      properties:
+        symbol:
+          type: string
+        name:
+          type: string
+        logoUrl:
+          type: string
+        amount:
+          type: number
+        avgBuyPrice:
+          type: number
+        currentPrice:
+          type: number
+        totalValue:
+          type: number
+        profitLoss:
+          type: number
+        profitLossPct:
+          type: number
+
+    Portfolio:
+      type: object
+      required: [holdings, balance, totalValue]
+      properties:
+        holdings:
+          type: array
+          items:
+            $ref: "#/components/schemas/PortfolioHolding"
+        balance:
+          type: number
+          description: Cash balance in USD
+        totalValue:
+          type: number
+          description: Total portfolio value including cash
+
+    PortfolioSummary:
+      type: object
+      required: [totalValue, cashBalance, investedValue, totalProfitLoss, totalProfitLossPct, change24h, change24hPct]
+      properties:
+        totalValue:
+          type: number
+        cashBalance:
+          type: number
+        investedValue:
+          type: number
+        totalProfitLoss:
+          type: number
+        totalProfitLossPct:
+          type: number
+        change24h:
+          type: number
+        change24hPct:
+          type: number
+
+    TradeInput:
+      type: object
+      required: [symbol, amount]
+      properties:
+        symbol:
+          type: string
+        amount:
+          type: number
+          description: Amount of crypto to buy/sell
+
+    TradeResult:
+      type: object
+      required: [symbol, amount, price, total, newBalance, type]
+      properties:
+        symbol:
+          type: string
+        amount:
+          type: number
+        price:
+          type: number
+        total:
+          type: number
+        newBalance:
+          type: number
+        type:
+          type: string
+          enum: [buy, sell]
+
+    Transaction:
+      type: object
+      required: [id, symbol, coinName, type, amount, price, total, createdAt]
+      properties:
+        id:
+          type: integer
+        symbol:
+          type: string
+        coinName:
+          type: string
+        type:
+          type: string
+          enum: [buy, sell]
+        amount:
+          type: number
+        price:
+          type: number
+        total:
+          type: number
+        createdAt:
+          type: string
+          format: date-time
+
+    UserProfile:
+      type: object
+      required: [id, displayName, balance, referralCode, referralCount, joinedAt]
+      properties:
+        id:
+          type: integer
+        displayName:
+          type: string
+        email:
+          type: ["string", "null"]
+        phone:
+          type: ["string", "null"]
+        balance:
+          type: number
+        referralCode:
+          type: string
+        referralCount:
+          type: integer
+        joinedAt:
+          type: string
+          format: date-time
+
+    ReferralStats:
+      type: object
+      required: [referralCode, referralCount, referredUsers, totalBonusEarned]
+      properties:
+        referralCode:
+          type: string
+        referralCount:
+          type: integer
+        totalBonusEarned:
+          type: number
+        referredUsers:
+          type: array
+          items:
+            $ref: "#/components/schemas/ReferredUser"
+
+    ReferredUser:
+      type: object
+      required: [displayName, joinedAt]
+      properties:
+        displayName:
+          type: string
+        joinedAt:
+          type: string
+          format: date-time
+
+    LeaderboardEntry:
+      type: object
+      required: [rank, displayName, totalValue, profitLossPct]
+      properties:
+        rank:
+          type: integer
+        displayName:
+          type: string
+        totalValue:
+          type: number
+        profitLossPct:
+          type: number
