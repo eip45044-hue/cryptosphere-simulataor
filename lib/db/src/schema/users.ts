@@ -1,4 +1,4 @@
-import { pgTable, text, serial, numeric, timestamp, integer } from "drizzle-orm/pg-core";
+import { pgTable, text, serial, numeric, timestamp, integer, boolean } from "drizzle-orm/pg-core";
 import { createInsertSchema } from "drizzle-zod";
 import { z } from "zod/v4";
 
@@ -11,6 +11,8 @@ export const usersTable = pgTable("users", {
   balance: numeric("balance", { precision: 20, scale: 8 }).notNull().default("100000"),
   referralCode: text("referral_code").notNull().unique(),
   referredById: integer("referred_by_id"),
+  isBanned: boolean("is_banned").notNull().default(false),
+  isAdmin: boolean("is_admin").notNull().default(false),
   createdAt: timestamp("created_at").notNull().defaultNow(),
 });
 
