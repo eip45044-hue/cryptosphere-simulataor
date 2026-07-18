@@ -46,6 +46,8 @@ function Router() {
   return (
     <Switch>
       <Route path="/" component={AuthPage} />
+      {/* /register?ref=CODE — same Auth page, auto-switches to register tab */}
+      <Route path="/register" component={AuthPage} />
       {/* Fallback to protected routes, AppLayout handles auth redirect */}
       <Route path="/:rest*" component={ProtectedRoutes} />
     </Switch>

@@ -1,16 +1,22 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { useLogin, useRegister, getGetMeQueryKey } from '@workspace/api-client-react';
 import { useQueryClient } from '@tanstack/react-query';
 import { useLocation } from 'wouter';
-import { Hexagon, Loader2, ArrowRight } from 'lucide-react';
+import { Hexagon, Loader2, ArrowRight, Mail } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle, CardFooter } from '@/components/ui/card';
 import { useAuth } from '@/hooks/use-auth';
 
+function getQueryParam(key: string): string {
+  if (typeof window === 'undefined') return '';
+  return new URLSearchParams(window.location.search).get(key) ?? '';
+}
+
 export default function AuthPage() {
-  const [isLogin, setIsLogin] = useState(true);
+  const refFromUrl = getQueryParam('ref');
+  const [isLogin, setIsLogin] = useState(!refFromUrl); // default register if ref link
   const { isLoading } = useAuth();
   const queryClient = useQueryClient();
   const [, setLocation] = useLocation();
@@ -22,10 +28,19 @@ export default function AuthPage() {
 
   // Register state
   const [regName, setRegName] = useState('');
-  const [regIdentifier, setRegIdentifier] = useState('');
+  const [regEmail, setRegEmail] = useState('');
+  const [regPhone, setRegPhone] = useState('');
   const [regPassword, setRegPassword] = useState('');
-  const [regReferral, setRegReferral] = useState('');
+  const [regReferral, setRegReferral] = useState(refFromUrl.toUpperCase());
   const [regError, setRegError] = useState('');
+
+  // If ref param arrives after mount, switch to register
+  useEffect(() => {
+    if (refFromUrl) {
+      setIsLogin(false);
+      setRegReferral(refFromUrl.toUpperCase());
+    }
+  }, [refFromUrl]);
 
   const loginMutation = useLogin();
   const registerMutation = useRegister();
@@ -37,6 +52,10 @@ export default function AuthPage() {
       </div>
     );
   }
+
+  const validateEmail = (email: string) => {
+    return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email);
+  };
 
   const handleLogin = (e: React.FormEvent) => {
     e.preventDefault();
@@ -61,17 +80,17 @@ export default function AuthPage() {
     e.preventDefault();
     setRegError('');
     if (regName.trim().length < 2) { setRegError('Display name must be at least 2 characters'); return; }
-    if (!regIdentifier.trim()) { setRegError('Email or phone is required'); return; }
+    if (!regEmail.trim()) { setRegError('Email is required'); return; }
+    if (!validateEmail(regEmail.trim())) { setRegError('Please enter a valid email address'); return; }
     if (regPassword.length < 6) { setRegError('Password must be at least 6 characters'); return; }
 
-    const isEmail = regIdentifier.includes('@');
     registerMutation.mutate(
       {
         data: {
           displayName: regName.trim(),
           password: regPassword,
-          email: isEmail ? regIdentifier.trim() : undefined,
-          phone: !isEmail ? regIdentifier.trim() : undefined,
+          email: regEmail.trim(),
+          phone: regPhone.trim() || undefined,
           referralCode: regReferral.trim() || undefined,
         },
       },
@@ -87,15 +106,8 @@ export default function AuthPage() {
     );
   };
 
-  const switchToRegister = () => {
-    setIsLogin(false);
-    setLoginError('');
-  };
-
-  const switchToLogin = () => {
-    setIsLogin(true);
-    setRegError('');
-  };
+  const switchToRegister = () => { setIsLogin(false); setLoginError(''); };
+  const switchToLogin = () => { setIsLogin(true); setRegError(''); };
 
   return (
     <div className="min-h-[100dvh] flex flex-col md:flex-row bg-background">
@@ -121,12 +133,21 @@ export default function AuthPage() {
               <div className="text-sm text-muted-foreground">Real-time Market Data</div>
             </div>
           </div>
+          {refFromUrl && (
+            <div className="bg-primary/10 border border-primary/30 rounded-lg p-4 flex items-center gap-3">
+              <div className="w-8 h-8 rounded-full bg-primary/20 flex items-center justify-center text-primary">🎁</div>
+              <div>
+                <div className="text-sm font-semibold text-primary">You were invited!</div>
+                <div className="text-xs text-muted-foreground">Sign up with code <span className="font-mono text-primary font-bold">{refFromUrl.toUpperCase()}</span> and get a $500 bonus.</div>
+              </div>
+            </div>
+          )}
         </div>
       </div>
 
       {/* Right side forms */}
       <div className="flex-1 flex items-center justify-center p-4 md:p-8">
-        <div className="w-full max-w-[400px]">
+        <div className="w-full max-w-[420px]">
 
           {isLogin ? (
             <Card className="border-none shadow-none bg-transparent">
@@ -161,7 +182,7 @@ export default function AuthPage() {
                     />
                   </div>
                   {loginError && (
-                    <p className="text-destructive text-sm font-medium">{loginError}</p>
+                    <p className="text-destructive text-sm font-medium bg-destructive/10 border border-destructive/20 rounded-md px-3 py-2">{loginError}</p>
                   )}
                   <Button type="submit" className="w-full" size="lg" disabled={loginMutation.isPending}>
                     {loginMutation.isPending ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : 'Sign In'}
@@ -178,7 +199,11 @@ export default function AuthPage() {
             <Card className="border-none shadow-none bg-transparent">
               <CardHeader className="px-0 pt-0">
                 <CardTitle className="text-3xl">Initialize Terminal</CardTitle>
-                <CardDescription>Create your profile to start trading.</CardDescription>
+                <CardDescription>
+                  {refFromUrl
+                    ? 'Create your account to claim your referral bonus and start trading.'
+                    : 'Create your profile to start trading.'}
+                </CardDescription>
               </CardHeader>
               <CardContent className="px-0">
                 <form onSubmit={handleRegister} className="space-y-4" noValidate>
@@ -195,14 +220,28 @@ export default function AuthPage() {
                     />
                   </div>
                   <div className="space-y-2">
-                    <Label htmlFor="reg-identifier">Email or Phone</Label>
+                    <Label htmlFor="reg-email" className="flex items-center gap-1">
+                      <Mail className="w-3 h-3" /> Email <span className="text-destructive">*</span>
+                    </Label>
                     <Input
-                      id="reg-identifier"
-                      type="text"
+                      id="reg-email"
+                      type="email"
                       placeholder="trader@example.com"
                       autoComplete="email"
-                      value={regIdentifier}
-                      onChange={(e) => setRegIdentifier(e.target.value)}
+                      value={regEmail}
+                      onChange={(e) => setRegEmail(e.target.value)}
+                      className="bg-card"
+                    />
+                  </div>
+                  <div className="space-y-2">
+                    <Label htmlFor="reg-phone">Phone <span className="text-muted-foreground text-xs">(optional)</span></Label>
+                    <Input
+                      id="reg-phone"
+                      type="tel"
+                      placeholder="+1 555 000 0000"
+                      autoComplete="tel"
+                      value={regPhone}
+                      onChange={(e) => setRegPhone(e.target.value)}
                       className="bg-card"
                     />
                   </div>
@@ -219,7 +258,7 @@ export default function AuthPage() {
                     />
                   </div>
                   <div className="space-y-2">
-                    <Label htmlFor="reg-referral">Referral Code (Optional)</Label>
+                    <Label htmlFor="reg-referral">Referral Code {refFromUrl ? <span className="text-success text-xs font-semibold ml-1">✓ Applied</span> : <span className="text-muted-foreground text-xs">(optional)</span>}</Label>
                     <Input
                       id="reg-referral"
                       type="text"
@@ -227,14 +266,14 @@ export default function AuthPage() {
                       autoComplete="off"
                       value={regReferral}
                       onChange={(e) => setRegReferral(e.target.value.toUpperCase())}
-                      className="bg-card"
+                      className={`bg-card font-mono ${refFromUrl ? 'border-success/50 text-success' : ''}`}
                     />
                   </div>
                   {regError && (
-                    <p className="text-destructive text-sm font-medium">{regError}</p>
+                    <p className="text-destructive text-sm font-medium bg-destructive/10 border border-destructive/20 rounded-md px-3 py-2">{regError}</p>
                   )}
                   <Button type="submit" className="w-full" size="lg" disabled={registerMutation.isPending}>
-                    {registerMutation.isPending ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : 'Create Account'}
+                    {registerMutation.isPending ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : (refFromUrl ? 'Create Account & Claim Bonus' : 'Create Account')}
                   </Button>
                 </form>
               </CardContent>
