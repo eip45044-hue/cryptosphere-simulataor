@@ -14,7 +14,7 @@ import {
 } from '@workspace/api-client-react';
 import { useQueryClient } from '@tanstack/react-query';
 import { LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer } from 'recharts';
-import { ArrowLeft, ArrowUpRight, ArrowDownRight, Loader2, Info, ArrowLeftRight, ChevronDown } from 'lucide-react';
+import { ArrowLeft, ArrowUpRight, ArrowDownRight, Loader2, Info, ArrowLeftRight, ChevronDown, Zap } from 'lucide-react';
 
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -22,6 +22,7 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { useToast } from '@/hooks/use-toast';
 import { Skeleton } from '@/components/ui/skeleton';
+import FuturesModal from '@/components/FuturesModal';
 
 // Chart colours as explicit hex-ish values (CSS vars can fail inside recharts SVG)
 const SUCCESS_COLOR = '#22c55e';
@@ -34,6 +35,7 @@ export default function CoinDetail() {
 
   const [period, setPeriod] = useState('24h');
   const [tradeAmount, setTradeAmount] = useState('');
+  const [showFutures, setShowFutures] = useState(false);
 
   // Convert state
   const [convertFrom, setConvertFrom] = useState('');
@@ -283,8 +285,17 @@ export default function CoinDetail() {
         {/* Trade / Convert Panel */}
         <div className="space-y-6">
           <Card>
-            <CardHeader className="pb-0">
+            <CardHeader className="pb-0 flex flex-row items-center justify-between">
               <CardTitle>Trade {coin.symbol}</CardTitle>
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={() => setShowFutures(true)}
+                className="flex items-center gap-1.5 text-xs border-violet-500/40 text-violet-400 hover:bg-violet-500/10 hover:text-violet-300 hover:border-violet-400"
+              >
+                <Zap className="w-3.5 h-3.5" />
+                Futures
+              </Button>
             </CardHeader>
             <CardContent className="pt-4">
               <Tabs defaultValue="buy" className="w-full">
@@ -448,6 +459,15 @@ export default function CoinDetail() {
           )}
         </div>
       </div>
+
+      {/* Futures Modal */}
+      {showFutures && coin && (
+        <FuturesModal
+          symbol={coin.symbol}
+          price={coin.price}
+          onClose={() => setShowFutures(false)}
+        />
+      )}
     </div>
   );
 }

@@ -1,6 +1,6 @@
 import { Router } from "express";
 import { db, usersTable, holdingsTable, transactionsTable } from "@workspace/db";
-import { eq, desc, ilike, or, count, sum, sql } from "drizzle-orm";
+import { eq, and, desc, ilike, or, count, sum, sql } from "drizzle-orm";
 import { getAllCoins } from "../lib/cryptoPrices";
 
 const router = Router();
@@ -255,6 +255,63 @@ router.post("/admin/users/:id/reset-portfolio", async (req, res) => {
     res.json({ success: true, message: "Portfolio reset to $100,000" });
   } catch (err) {
     req.log.error({ err }, "Admin reset portfolio error");
+    res.status(500).json({ error: "Internal server error" });
+  }
+});
+
+// ── PATCH /api/admin/users/:id/holding ───────────────────────────────────────
+// Directly add / subtract / set coin holdings for a user
+router.patch("/admin/users/:id/holding", async (req, res) => {
+  try {
+    const userId = parseInt(req.params.id, 10);
+    const { symbol, amount, mode } = req.body; // mode: 'set' | 'add' | 'subtract'
+
+    if (!symbol || typeof symbol !== "string") {
+      res.status(400).json({ error: "symbol is required" });
+      return;
+    }
+    if (typeof amount !== "number" || isNaN(amount) || amount < 0) {
+      res.status(400).json({ error: "Invalid amount" });
+      return;
+    }
+
+    const sym = symbol.toUpperCase();
+
+    const [user] = await db.select().from(usersTable).where(eq(usersTable.id, userId)).limit(1);
+    if (!user) { res.status(404).json({ error: "User not found" }); return; }
+
+    const [existing] = await db
+      .select()
+      .from(holdingsTable)
+      .where(and(eq(holdingsTable.userId, userId), eq(holdingsTable.symbol, sym)))
+      .limit(1);
+
+    const currentAmount = existing ? parseFloat(existing.amount) : 0;
+    let newAmount: number;
+    if (mode === "add")      newAmount = currentAmount + amount;
+    else if (mode === "subtract") newAmount = Math.max(0, currentAmount - amount);
+    else                     newAmount = amount; // 'set'
+
+    if (existing) {
+      await db
+        .update(holdingsTable)
+        .set({ amount: newAmount.toFixed(8) })
+        .where(eq(holdingsTable.id, existing.id));
+    } else if (newAmount > 0) {
+      // Use current live price as avg buy price (admin gift — 0 cost)
+      const { getCoinPrice } = await import("../lib/cryptoPrices");
+      const price = getCoinPrice(sym) ?? 0;
+      await db.insert(holdingsTable).values({
+        userId,
+        symbol: sym,
+        amount: newAmount.toFixed(8),
+        avgBuyPrice: price.toFixed(8),
+      });
+    }
+
+    res.json({ symbol: sym, amount: newAmount });
+  } catch (err) {
+    req.log.error({ err }, "Admin holding update error");
     res.status(500).json({ error: "Internal server error" });
   }
 });

@@ -23,6 +23,7 @@ export default function UserModal({ userId, onClose, onUpdate }: Props) {
   // Balance form
   const [balanceAmount, setBalanceAmount] = useState('');
   const [balanceMode, setBalanceMode] = useState<BalanceMode>('add');
+  const [balanceCoin, setBalanceCoin] = useState('USD'); // 'USD' = cash balance, otherwise coin symbol
   const [balanceError, setBalanceError] = useState('');
   const [balanceSuccess, setBalanceSuccess] = useState('');
 
@@ -58,8 +59,13 @@ export default function UserModal({ userId, onClose, onUpdate }: Props) {
     setBalanceSuccess('');
     setActionLoading('balance');
     try {
-      await api.patch(`/admin/users/${userId}/balance`, { amount, mode: balanceMode });
-      setBalanceSuccess('Balance updated successfully');
+      if (balanceCoin === 'USD') {
+        await api.patch(`/admin/users/${userId}/balance`, { amount, mode: balanceMode });
+        setBalanceSuccess('Cash balance updated successfully');
+      } else {
+        await api.patch(`/admin/users/${userId}/holding`, { symbol: balanceCoin, amount, mode: balanceMode });
+        setBalanceSuccess(`${balanceCoin} holding updated successfully`);
+      }
       setBalanceAmount('');
       await loadUser();
       onUpdate();
@@ -197,9 +203,38 @@ export default function UserModal({ userId, onClose, onUpdate }: Props) {
               {/* Balance Adjust */}
               <div className="bg-background border border-border rounded-xl p-4">
                 <h3 className="text-sm font-semibold text-foreground mb-3 flex items-center gap-2">
-                  <DollarSign className="w-4 h-4 text-primary" /> Adjust Balance
+                  <DollarSign className="w-4 h-4 text-primary" /> Adjust Balance / Holdings
                 </h3>
                 <form onSubmit={handleBalanceUpdate} noValidate className="space-y-3">
+                  {/* Coin selector */}
+                  <div>
+                    <label className="text-xs text-muted-foreground mb-1.5 block">Asset Type</label>
+                    <select
+                      value={balanceCoin}
+                      onChange={(e) => setBalanceCoin(e.target.value)}
+                      className="w-full bg-card border border-input rounded-lg px-3 py-2 text-sm text-foreground focus:outline-none focus:ring-2 focus:ring-primary/50 focus:border-primary transition-colors appearance-none"
+                    >
+                      <option value="USD">💵 USD Cash (Cash Balance)</option>
+                      <option value="USDT">🟢 USDT — Tether</option>
+                      <option value="BTC">🟠 BTC — Bitcoin</option>
+                      <option value="ETH">🔵 ETH — Ethereum</option>
+                      <option value="BNB">🟡 BNB — BNB</option>
+                      <option value="XRP">⚫ XRP — XRP</option>
+                      <option value="SOL">🟣 SOL — Solana</option>
+                      <option value="ADA">🔵 ADA — Cardano</option>
+                      <option value="AVAX">🔴 AVAX — Avalanche</option>
+                      <option value="DOGE">🐕 DOGE — Dogecoin</option>
+                      <option value="DOT">🔴 DOT — Polkadot</option>
+                      <option value="LINK">🔵 LINK — Chainlink</option>
+                      <option value="MATIC">🟣 MATIC — Polygon</option>
+                      <option value="UNI">🦄 UNI — Uniswap</option>
+                      <option value="LTC">⚫ LTC — Litecoin</option>
+                      <option value="ATOM">⚛️ ATOM — Cosmos</option>
+                      <option value="XLM">⭐ XLM — Stellar</option>
+                    </select>
+                  </div>
+
+                  {/* Mode buttons */}
                   <div className="flex gap-2">
                     {(['add', 'subtract', 'set'] as BalanceMode[]).map((m) => (
                       <button
@@ -216,9 +251,13 @@ export default function UserModal({ userId, onClose, onUpdate }: Props) {
                       </button>
                     ))}
                   </div>
+
+                  {/* Amount input */}
                   <div className="flex gap-2">
                     <div className="relative flex-1">
-                      <span className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground text-sm">$</span>
+                      <span className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground text-sm font-medium">
+                        {balanceCoin === 'USD' ? '$' : balanceCoin}
+                      </span>
                       <input
                         type="number"
                         min="0"
@@ -226,7 +265,7 @@ export default function UserModal({ userId, onClose, onUpdate }: Props) {
                         placeholder="Amount..."
                         value={balanceAmount}
                         onChange={(e) => setBalanceAmount(e.target.value)}
-                        className="w-full bg-card border border-input rounded-lg pl-7 pr-3 py-2 text-sm text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-primary/50 focus:border-primary transition-colors"
+                        className={`w-full bg-card border border-input rounded-lg py-2 text-sm text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-primary/50 focus:border-primary transition-colors ${balanceCoin === 'USD' ? 'pl-7 pr-3' : 'pl-16 pr-3'}`}
                       />
                     </div>
                     <button
@@ -238,8 +277,14 @@ export default function UserModal({ userId, onClose, onUpdate }: Props) {
                       Apply
                     </button>
                   </div>
+
+                  {balanceCoin !== 'USD' && (
+                    <p className="text-xs text-muted-foreground">
+                      This adjusts the user's <span className="font-mono text-foreground">{balanceCoin}</span> coin holdings directly.
+                    </p>
+                  )}
                   {balanceError && <p className="text-destructive text-xs">{balanceError}</p>}
-                  {balanceSuccess && <p className="text-success text-xs">{balanceSuccess}</p>}
+                  {balanceSuccess && <p className="text-green-400 text-xs">{balanceSuccess}</p>}
                 </form>
               </div>
 
