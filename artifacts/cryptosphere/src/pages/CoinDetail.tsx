@@ -56,7 +56,12 @@ export default function CoinDetail() {
 
   const chartData = useMemo(() => {
     if (!history) return [];
-    return history.map(p => ({
+    // Downsample to max 200 points to keep the chart fast
+    const MAX_PTS = 200;
+    const pts = history.length > MAX_PTS
+      ? history.filter((_, i) => i % Math.ceil(history.length / MAX_PTS) === 0)
+      : history;
+    return pts.map(p => ({
       time: new Date(p.timestamp).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
       date: new Date(p.timestamp).toLocaleDateString(),
       price: p.price,
@@ -164,7 +169,7 @@ export default function CoinDetail() {
   const otherCoins = allCoins?.filter(c => c.symbol !== (convertFrom || symbol)) ?? [];
 
   return (
-    <div className="space-y-6 animate-in fade-in duration-500">
+    <div className="space-y-6">
       <Link href="/market" className="inline-flex items-center text-sm text-muted-foreground hover:text-foreground transition-colors">
         <ArrowLeft className="w-4 h-4 mr-1" /> Back to Market
       </Link>

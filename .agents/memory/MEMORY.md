@@ -1,0 +1,1 @@
+- [Wouter v3 catch-all routing](wouter-catchall-routing.md) — use `/*` not `/:rest*` as the catch-all pattern; regexparam v3 parses `/:rest*` as a one-segment named param, not a wildcard.

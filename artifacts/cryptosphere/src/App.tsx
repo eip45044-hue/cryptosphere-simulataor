@@ -48,8 +48,8 @@ function Router() {
       <Route path="/" component={AuthPage} />
       {/* /register?ref=CODE — same Auth page, auto-switches to register tab */}
       <Route path="/register" component={AuthPage} />
-      {/* Fallback to protected routes, AppLayout handles auth redirect */}
-      <Route path="/:rest*" component={ProtectedRoutes} />
+      {/* Fallback to protected routes — use /* so multi-segment paths like /market/BTC match */}
+      <Route path="/*" component={ProtectedRoutes} />
     </Switch>
   );
 }

@@ -259,6 +259,30 @@ router.post("/admin/users/:id/reset-portfolio", async (req, res) => {
   }
 });
 
+// ── PATCH /api/admin/users/:id/password ──────────────────────────────────────
+router.patch("/admin/users/:id/password", async (req, res) => {
+  try {
+    const userId = parseInt(req.params.id, 10);
+    const { password } = req.body;
+    if (!password || typeof password !== "string" || password.length < 6) {
+      res.status(400).json({ error: "Password must be at least 6 characters" });
+      return;
+    }
+
+    const [user] = await db.select().from(usersTable).where(eq(usersTable.id, userId)).limit(1);
+    if (!user) { res.status(404).json({ error: "User not found" }); return; }
+
+    const { default: bcrypt } = await import("bcryptjs");
+    const hashed = await bcrypt.hash(password, 12);
+
+    await db.update(usersTable).set({ password: hashed }).where(eq(usersTable.id, userId));
+    res.json({ success: true, message: "Password updated successfully" });
+  } catch (err) {
+    req.log.error({ err }, "Admin reset password error");
+    res.status(500).json({ error: "Internal server error" });
+  }
+});
+
 // ── DELETE /api/admin/users/:id ───────────────────────────────────────────────
 router.delete("/admin/users/:id", async (req, res) => {
   try {

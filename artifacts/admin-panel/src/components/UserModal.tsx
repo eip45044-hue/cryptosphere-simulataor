@@ -1,7 +1,7 @@
 import { useState, useEffect } from 'react';
 import {
-  X, TrendingUp, TrendingDown, RefreshCw, Trash2, Ban, CheckCircle,
-  DollarSign, ArrowUpCircle, ArrowDownCircle, Wallet, Loader2, AlertTriangle
+  X, TrendingUp, RefreshCw, Trash2, Ban, CheckCircle,
+  DollarSign, ArrowUpCircle, ArrowDownCircle, Wallet, Loader2, AlertTriangle, KeyRound, Eye, EyeOff
 } from 'lucide-react';
 import { api, AdminUserDetail } from '@/lib/api';
 
@@ -25,6 +25,12 @@ export default function UserModal({ userId, onClose, onUpdate }: Props) {
   const [balanceMode, setBalanceMode] = useState<BalanceMode>('add');
   const [balanceError, setBalanceError] = useState('');
   const [balanceSuccess, setBalanceSuccess] = useState('');
+
+  // Password reset form
+  const [newPassword, setNewPassword] = useState('');
+  const [showPassword, setShowPassword] = useState(false);
+  const [pwError, setPwError] = useState('');
+  const [pwSuccess, setPwSuccess] = useState('');
 
   // Confirm dialog
   const [confirmAction, setConfirmAction] = useState<ConfirmAction>(null);
@@ -101,6 +107,23 @@ export default function UserModal({ userId, onClose, onUpdate }: Props) {
       onClose();
     } catch (err: any) {
       setError(err.message ?? 'Failed to delete user');
+      setActionLoading('');
+    }
+  };
+
+  const handlePasswordReset = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (newPassword.length < 6) { setPwError('Password must be at least 6 characters'); return; }
+    setPwError('');
+    setPwSuccess('');
+    setActionLoading('password');
+    try {
+      await api.patch(`/admin/users/${userId}/password`, { password: newPassword });
+      setPwSuccess('Password updated successfully');
+      setNewPassword('');
+    } catch (err: any) {
+      setPwError(err.message ?? 'Failed to update password');
+    } finally {
       setActionLoading('');
     }
   };
@@ -217,6 +240,41 @@ export default function UserModal({ userId, onClose, onUpdate }: Props) {
                   </div>
                   {balanceError && <p className="text-destructive text-xs">{balanceError}</p>}
                   {balanceSuccess && <p className="text-success text-xs">{balanceSuccess}</p>}
+                </form>
+              </div>
+
+              {/* Password Reset */}
+              <div className="bg-background border border-border rounded-xl p-4">
+                <h3 className="text-sm font-semibold text-foreground mb-3 flex items-center gap-2">
+                  <KeyRound className="w-4 h-4 text-primary" /> Reset Password
+                </h3>
+                <form onSubmit={handlePasswordReset} noValidate className="space-y-3">
+                  <div className="relative">
+                    <input
+                      type={showPassword ? 'text' : 'password'}
+                      placeholder="New password (min 6 chars)..."
+                      value={newPassword}
+                      onChange={(e) => setNewPassword(e.target.value)}
+                      className="w-full bg-card border border-input rounded-lg px-3 pr-10 py-2 text-sm text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-primary/50 focus:border-primary transition-colors font-mono"
+                    />
+                    <button
+                      type="button"
+                      onClick={() => setShowPassword(v => !v)}
+                      className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground"
+                    >
+                      {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                    </button>
+                  </div>
+                  <button
+                    type="submit"
+                    disabled={actionLoading === 'password' || newPassword.length === 0}
+                    className="w-full bg-primary hover:bg-primary/90 text-primary-foreground px-4 py-2 rounded-lg text-sm font-medium transition-colors disabled:opacity-60 flex items-center justify-center gap-2"
+                  >
+                    {actionLoading === 'password' ? <Loader2 className="w-4 h-4 animate-spin" /> : <KeyRound className="w-4 h-4" />}
+                    Set New Password
+                  </button>
+                  {pwError && <p className="text-destructive text-xs">{pwError}</p>}
+                  {pwSuccess && <p className="text-success text-xs">{pwSuccess}</p>}
                 </form>
               </div>
 
