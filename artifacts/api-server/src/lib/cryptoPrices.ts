@@ -13,9 +13,10 @@ export interface CoinData {
 }
 
 const COINS: CoinData[] = [
-  { symbol: "BTC",  name: "Bitcoin",   logoUrl: "https://cryptologos.cc/logos/bitcoin-btc-logo.png",       basePrice: 67500,  volatility: 0.02,  marketCap: 1320000000000, volume24h: 28000000000,  coingeckoId: "bitcoin" },
-  { symbol: "ETH",  name: "Ethereum",  logoUrl: "https://cryptologos.cc/logos/ethereum-eth-logo.png",      basePrice: 3480,   volatility: 0.025, marketCap: 418000000000,  volume24h: 15000000000,  coingeckoId: "ethereum" },
-  { symbol: "BNB",  name: "BNB",       logoUrl: "https://cryptologos.cc/logos/bnb-bnb-logo.png",           basePrice: 580,    volatility: 0.022, marketCap: 84000000000,   volume24h: 1800000000,   coingeckoId: "binancecoin" },
+  { symbol: "BTC",  name: "Bitcoin",        logoUrl: "https://cryptologos.cc/logos/bitcoin-btc-logo.png",       basePrice: 67500,  volatility: 0.02,   marketCap: 1320000000000, volume24h: 28000000000,  coingeckoId: "bitcoin" },
+  { symbol: "ETH",  name: "Ethereum",       logoUrl: "https://cryptologos.cc/logos/ethereum-eth-logo.png",      basePrice: 3480,   volatility: 0.025,  marketCap: 418000000000,  volume24h: 15000000000,  coingeckoId: "ethereum" },
+  { symbol: "USDT", name: "Tether",         logoUrl: "https://cryptologos.cc/logos/tether-usdt-logo.png",       basePrice: 1.00,   volatility: 0.0003, marketCap: 110000000000,  volume24h: 50000000000,  coingeckoId: "tether" },
+  { symbol: "BNB",  name: "BNB",            logoUrl: "https://cryptologos.cc/logos/bnb-bnb-logo.png",           basePrice: 580,    volatility: 0.022,  marketCap: 84000000000,   volume24h: 1800000000,   coingeckoId: "binancecoin" },
   { symbol: "SOL",  name: "Solana",    logoUrl: "https://cryptologos.cc/logos/solana-sol-logo.png",        basePrice: 175,    volatility: 0.035, marketCap: 82000000000,   volume24h: 3500000000,   coingeckoId: "solana" },
   { symbol: "XRP",  name: "XRP",       logoUrl: "https://cryptologos.cc/logos/xrp-xrp-logo.png",          basePrice: 0.52,   volatility: 0.03,  marketCap: 29000000000,   volume24h: 1200000000,   coingeckoId: "ripple" },
   { symbol: "ADA",  name: "Cardano",   logoUrl: "https://cryptologos.cc/logos/cardano-ada-logo.png",      basePrice: 0.45,   volatility: 0.04,  marketCap: 15800000000,   volume24h: 420000000,    coingeckoId: "cardano" },
