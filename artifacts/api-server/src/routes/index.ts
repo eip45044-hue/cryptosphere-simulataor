@@ -8,6 +8,7 @@ import transactionsRouter from "./transactions";
 import userRouter from "./user";
 import leaderboardRouter from "./leaderboard";
 import adminRouter from "./admin";
+import futuresRouter from "./futures";
 
 const router: IRouter = Router();
 
@@ -20,5 +21,6 @@ router.use(transactionsRouter);
 router.use(userRouter);
 router.use(leaderboardRouter);
 router.use(adminRouter);
+router.use(futuresRouter);
 
 export default router;
