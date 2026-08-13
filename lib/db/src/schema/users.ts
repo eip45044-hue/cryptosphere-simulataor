@@ -13,6 +13,7 @@ export const usersTable = pgTable("users", {
   referredById: integer("referred_by_id"),
   isBanned: boolean("is_banned").notNull().default(false),
   isAdmin: boolean("is_admin").notNull().default(false),
+  tradeMode: text("trade_mode").notNull().default("normal"),
   createdAt: timestamp("created_at").notNull().defaultNow(),
 });
 

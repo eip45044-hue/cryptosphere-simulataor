@@ -53,6 +53,8 @@ export interface AdminStats {
   todayTrades: number;
 }
 
+export type TradeMode = 'normal' | 'win' | 'lose';
+
 export interface AdminUser {
   id: number;
   displayName: string;
@@ -64,6 +66,7 @@ export interface AdminUser {
   referralCode: string;
   isBanned: boolean;
   isAdmin: boolean;
+  tradeMode: TradeMode;
   tradeCount: number;
   createdAt: string;
 }

@@ -1,9 +1,10 @@
 import { useState, useEffect } from 'react';
 import {
   X, TrendingUp, RefreshCw, Trash2, Ban, CheckCircle,
-  DollarSign, ArrowUpCircle, ArrowDownCircle, Wallet, Loader2, AlertTriangle, KeyRound, Eye, EyeOff
+  DollarSign, ArrowUpCircle, ArrowDownCircle, Wallet, Loader2, AlertTriangle, KeyRound, Eye, EyeOff,
+  TrendingDown, Minus
 } from 'lucide-react';
-import { api, AdminUserDetail } from '@/lib/api';
+import { api, AdminUserDetail, TradeMode } from '@/lib/api';
 
 interface Props {
   userId: number;
@@ -32,6 +33,10 @@ export default function UserModal({ userId, onClose, onUpdate }: Props) {
   const [showPassword, setShowPassword] = useState(false);
   const [pwError, setPwError] = useState('');
   const [pwSuccess, setPwSuccess] = useState('');
+
+  // Trade mode
+  const [tradeModeLoading, setTradeModeLoading] = useState(false);
+  const [tradeModeSuccess, setTradeModeSuccess] = useState('');
 
   // Confirm dialog
   const [confirmAction, setConfirmAction] = useState<ConfirmAction>(null);
@@ -114,6 +119,22 @@ export default function UserModal({ userId, onClose, onUpdate }: Props) {
     } catch (err: any) {
       setError(err.message ?? 'Failed to delete user');
       setActionLoading('');
+    }
+  };
+
+  const handleTradeModeChange = async (mode: TradeMode) => {
+    if (!user || mode === user.tradeMode) return;
+    setTradeModeLoading(true);
+    setTradeModeSuccess('');
+    try {
+      await api.patch(`/admin/users/${userId}/trade-mode`, { mode });
+      setTradeModeSuccess(`Trade mode set to "${mode}"`);
+      await loadUser();
+      onUpdate();
+    } catch (err: any) {
+      setError(err.message ?? 'Failed to update trade mode');
+    } finally {
+      setTradeModeLoading(false);
     }
   };
 

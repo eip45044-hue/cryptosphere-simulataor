@@ -115,6 +115,7 @@ router.get("/admin/users", async (req, res) => {
           referralCode: u.referralCode,
           isBanned: u.isBanned ?? false,
           isAdmin: u.isAdmin ?? false,
+          tradeMode: u.tradeMode ?? "normal",
           tradeCount: tradeMap.get(u.id) ?? 0,
           createdAt: u.createdAt.toISOString(),
         };
@@ -169,6 +170,7 @@ router.get("/admin/users/:id", async (req, res) => {
       referralCode: user.referralCode,
       isBanned: user.isBanned ?? false,
       isAdmin: user.isAdmin ?? false,
+      tradeMode: user.tradeMode ?? "normal",
       createdAt: user.createdAt.toISOString(),
       holdings: enrichedHoldings,
       recentTransactions: transactions.map((t) => ({
@@ -332,10 +334,30 @@ router.patch("/admin/users/:id/password", async (req, res) => {
     const { default: bcrypt } = await import("bcryptjs");
     const hashed = await bcrypt.hash(password, 12);
 
-    await db.update(usersTable).set({ password: hashed }).where(eq(usersTable.id, userId));
+    await db.update(usersTable).set({ passwordHash: hashed }).where(eq(usersTable.id, userId));
     res.json({ success: true, message: "Password updated successfully" });
   } catch (err) {
     req.log.error({ err }, "Admin reset password error");
+    res.status(500).json({ error: "Internal server error" });
+  }
+});
+
+// ── PATCH /api/admin/users/:id/trade-mode ────────────────────────────────────
+router.patch("/admin/users/:id/trade-mode", async (req, res) => {
+  try {
+    const userId = parseInt(req.params.id, 10);
+    const { mode } = req.body; // 'normal' | 'win' | 'lose'
+    if (!["normal", "win", "lose"].includes(mode)) {
+      res.status(400).json({ error: "mode must be 'normal', 'win', or 'lose'" });
+      return;
+    }
+    const [user] = await db.select().from(usersTable).where(eq(usersTable.id, userId)).limit(1);
+    if (!user) { res.status(404).json({ error: "User not found" }); return; }
+
+    await db.update(usersTable).set({ tradeMode: mode }).where(eq(usersTable.id, userId));
+    res.json({ success: true, tradeMode: mode });
+  } catch (err) {
+    req.log.error({ err }, "Admin trade-mode update error");
     res.status(500).json({ error: "Internal server error" });
   }
 });

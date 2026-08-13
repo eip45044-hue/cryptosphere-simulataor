@@ -70,6 +70,9 @@ export default function FuturesModal({ symbol, price, onClose }: Props) {
   const [showLevDrop, setShowLevDrop] = useState(false);
   const [opening, setOpening] = useState(false);
 
+  /* user balance */
+  const [userBalance, setUserBalance] = useState<number | null>(null);
+
   /* positions */
   const [positions, setPositions] = useState<FuturesPosition[]>([]);
   const [loadingPos, setLoadingPos] = useState(false);
@@ -85,12 +88,16 @@ export default function FuturesModal({ symbol, price, onClose }: Props) {
   const fundingRate = contractType === 'Perpetual' ? '0.01%' : 'N/A';
   const expiryLabel = contractType === 'Quarterly' ? 'Sep 27, 2026' : 'Never';
 
-  /* load positions */
+  /* load positions + balance */
   const loadPositions = useCallback(async () => {
     setLoadingPos(true);
     try {
-      const data = await apiFetch('/api/futures/positions');
-      setPositions(data.positions ?? []);
+      const [posData, meData] = await Promise.all([
+        apiFetch('/api/futures/positions'),
+        apiFetch('/api/auth/me').catch(() => null),
+      ]);
+      setPositions(posData.positions ?? []);
+      if (meData?.balance != null) setUserBalance(meData.balance);
     } catch {
       /* unauthenticated – silently ignore */
     } finally {
@@ -105,6 +112,14 @@ export default function FuturesModal({ symbol, price, onClose }: Props) {
   /* open position */
   const handleOpen = async () => {
     if (marginAmt <= 0) return;
+    if (userBalance !== null && marginAmt > userBalance) {
+      toast({
+        title: 'Insufficient Balance',
+        description: `Available: $${userBalance.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`,
+        variant: 'destructive',
+      });
+      return;
+    }
     setOpening(true);
     try {
       const result = await apiFetch('/api/futures/open', {
@@ -303,13 +318,32 @@ export default function FuturesModal({ symbol, price, onClose }: Props) {
 
                 {/* Margin */}
                 <div>
-                  <label className="text-xs text-muted-foreground mb-1.5 block">Margin ({settleCurrency})</label>
+                  <div className="flex items-center justify-between mb-1.5">
+                    <label className="text-xs text-muted-foreground">Margin ({settleCurrency})</label>
+                    {userBalance !== null && (
+                      <div className="flex items-center gap-2">
+                        <span className="text-xs text-muted-foreground">
+                          Available: <span className="text-foreground font-mono font-semibold">${userBalance.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</span>
+                        </span>
+                        <button
+                          type="button"
+                          onClick={() => setMargin(userBalance.toFixed(2))}
+                          className="text-[10px] font-bold px-1.5 py-0.5 rounded bg-primary/20 text-primary hover:bg-primary/30 transition-colors"
+                        >
+                          MAX
+                        </button>
+                      </div>
+                    )}
+                  </div>
                   <div className="relative">
                     <Input type="number" min="0" placeholder="0.00" value={margin}
                       onChange={e => setMargin(e.target.value)}
-                      className="pr-16 font-mono text-base h-11 bg-card/50" />
+                      className={`pr-16 font-mono text-base h-11 bg-card/50 ${userBalance !== null && marginAmt > userBalance ? 'border-destructive focus-visible:ring-destructive' : ''}`} />
                     <span className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground text-sm font-medium">{settleCurrency}</span>
                   </div>
+                  {userBalance !== null && marginAmt > userBalance && marginAmt > 0 && (
+                    <p className="text-xs text-destructive mt-1">Exceeds available balance</p>
+                  )}
                 </div>
 
                 {/* Position summary */}
@@ -343,7 +377,7 @@ export default function FuturesModal({ symbol, price, onClose }: Props) {
                 <Button
                   className={`w-full h-12 text-base font-bold ${side === 'long' ? 'bg-green-600 hover:bg-green-700' : 'bg-red-600 hover:bg-red-700'} text-white`}
                   onClick={handleOpen}
-                  disabled={opening || !margin || marginAmt <= 0}
+                  disabled={opening || !margin || marginAmt <= 0 || (userBalance !== null && marginAmt > userBalance)}
                 >
                   {opening
                     ? <><Loader2 className="mr-2 h-5 w-5 animate-spin" /> Opening...</>

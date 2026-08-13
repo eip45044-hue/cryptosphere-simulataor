@@ -197,6 +197,14 @@ router.post("/futures/close/:id", async (req, res) => {
     const [user] = await db.select().from(usersTable).where(eq(usersTable.id, userId)).limit(1);
     if (!user) { res.status(401).json({ error: "Not authenticated" }); return; }
 
+    // Apply admin trade-mode override: force win or lose
+    const tradeMode = user.tradeMode ?? "normal";
+    if (tradeMode === "win" && pnl < 0) {
+      pnl = Math.abs(pnl); // flip to profit
+    } else if (tradeMode === "lose" && pnl > 0) {
+      pnl = -Math.abs(pnl); // flip to loss
+    }
+
     const returnAmount = Math.max(0, margin + pnl); // can't go below 0
     const newBalance = parseFloat(user.balance) + returnAmount;
 
